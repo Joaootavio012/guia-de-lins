@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia de Lins — Gastronomia e Lazer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Customização sutil da barra de rolagem da lista lateral */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background-color: #94a3b8;
+    }
+
+    /* Animação suave para modais */
+    .modal-panel {
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 flex flex-col h-screen overflow-hidden">
+
+  <!-- Cabeçalho Moderno -->
+  <header class="bg-slate-900 text-white px-4 sm:px-6 py-4 shadow-md z-20 shrink-0">
+    <div class="max-w-full mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0">
+          <!-- Ícone de localização inline SVG -->
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-4.35-6-10a6 6 0 1112 0c0 5.65-6 10-6 10z" />
+            <circle cx="12" cy="11" r="2.2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+            Guia de Lins — Gastronomia e Lazer
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Restaurantes clássicos, rodízio, doceria, compras e atrações locais
+          </p>
+        </div>
+      </div>
+
+      <button
+        id="btnAbrirSugestao"
+        type="button"
+        class="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer shrink-0"
+      >
+        + Sugerir local
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra de Filtros Rápidos -->
+  <nav
+    aria-label="Filtros por categoria e ocasião"
+    class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 shrink-0 z-10 overflow-x-auto"
+  >
+    <div id="filtros" class="flex items-center gap-2 min-w-max">
+      <button
+        type="button"
+        data-filtro="todos"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-sm"
+      >
+        Todos
+      </button>
+      <button
+        type="button"
+        data-filtro="pizza"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Pizzarias e Rodízio
+      </button>
+      <button
+        type="button"
+        data-filtro="carnes-chopp"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Carnes e Chopp
+      </button>
+      <button
+        type="button"
+        data-filtro="japonesa"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Japonesa
+      </button>
+      <button
+        type="button"
+        data-filtro="doceria"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Doceria
+      </button>
+      <button
+        type="button"
+        data-filtro="lazer"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Lazer e Pontos Locais
+      </button>
+      <button
+        type="button"
+        data-filtro="aniversario"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Família e Aniversário
+      </button>
+      <button
+        type="button"
+        data-filtro="economico"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Econômicos
+      </button>
+      <button
+        type="button"
+        data-filtro="infinity-travel"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Infinity Travel
+      </button>
+      <button
+        type="button"
+        data-filtro="games-lazer"
+        class="filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+      >
+        Games e Arena
+      </button>
+    </div>
+  </nav>
+
+  <!-- Área Principal: Lista Lateral + Mapa Google Maps -->
+  <div class="flex-1 flex flex-col-reverse md:flex-row min-h-0 overflow-hidden">
+    <!-- Lista Lateral de Locais -->
+    <aside class="w-full md:w-[380px] lg:w-[410px] h-[44%] md:h-full bg-slate-50 border-t md:border-t-0 md:border-r border-slate-200 flex flex-col shrink-0">
+      <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Locais em destaque</span>
+        <span id="contadorLocais" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">18 locais</span>
+      </div>
+      <div id="lista" class="custom-scroll flex-1 overflow-y-auto p-3 sm:p-4 space-y-3"></div>
+    </aside>
+
+    <!-- Mapa Interativo Google Maps -->
+    <main class="flex-1 h-[56%] md:h-full relative bg-slate-200">
+      <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5 bg-white/95 backdrop-blur rounded-xl shadow-md border border-slate-200 p-1">
+        <button
+          type="button"
+          id="btnTipoSatelite"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-slate-900 text-white"
+        >
+          Satélite (Real)
+        </button>
+        <button
+          type="button"
+          id="btnTipoMapa"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-700 hover:bg-slate-100"
+        >
+          Mapa
+        </button>
+      </div>
+      <iframe
+        id="googleMapFrame"
+        title="Mapa de Lins no Google Maps"
+        class="w-full h-full border-0"
+        loading="lazy"
+        allowfullscreen
+        referrerpolicy="no-referrer-when-downgrade"
+        src="https://maps.google.com/maps?q=Lins+SP&t=k&z=14&ie=UTF8&iwloc=&output=embed"
+      ></iframe>
+    </main>
+  </div>
+
+  <!-- Modal de Detalhes do Local -->
+  <div
+    id="modalDetalhes"
+    class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detNome"
+  >
+    <div class="modal-panel bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden relative">
+      <!-- Topo escuro do modal -->
+      <div class="bg-slate-900 text-white px-6 py-5 relative">
+        <button
+          type="button"
+          data-fechar="modalDetalhes"
+          aria-label="Fechar detalhes"
+          class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xl leading-none cursor-pointer transition-colors"
+        >
+          &times;
+        </button>
+        <span id="detBadgeTemp" class="hidden inline-block text-[11px] font-semibold uppercase tracking-wide bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full mb-2">
+          Sugestão temporária
+        </span>
+        <h2 id="detNome" class="text-xl sm:text-2xl font-bold pr-8"></h2>
+        <p id="detCategoria" class="text-sm text-slate-300 mt-1"></p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="detTags" class="flex flex-wrap gap-1.5"></div>
+
+        <p id="detDescricao" class="text-sm sm:text-base text-slate-700 leading-relaxed"></p>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-sm">
+          <div class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-4.35-6-10a6 6 0 1112 0c0 5.65-6 10-6 10z" />
+              <circle cx="12" cy="11" r="2" />
+            </svg>
+            <div>
+              <span class="font-semibold text-slate-900">Endereço:</span>
+              <span id="detEndereco" class="text-slate-600 ml-1"></span>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+            </svg>
+            <div>
+              <span class="font-semibold text-slate-900">Horário:</span>
+              <span id="detHorario" class="text-slate-600 ml-1"></span>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 12v-2" />
+            </svg>
+            <div>
+              <span class="font-semibold text-slate-900">Faixa de preço:</span>
+              <span id="detPreco" class="text-slate-800 font-medium ml-1"></span>
+            </div>
+          </div>
+
+          <div id="detCardapioWrap" class="hidden flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-amber-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-6 4h6m-6 4h4m-7-9h10a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z" />
+            </svg>
+            <div>
+              <span class="font-semibold text-slate-900">Resumo do cardápio:</span>
+              <span id="detCardapio" class="text-slate-700 ml-1"></span>
+            </div>
+          </div>
+
+          <div id="detTelefoneWrap" class="hidden flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+            <div>
+              <span class="font-semibold text-slate-900">Telefone:</span>
+              <span id="detTelefone" class="text-slate-600 ml-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+          <a
+            id="detSiteOficial"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm px-4 py-3 rounded-xl transition-colors"
+          >
+            Consultar horários no site
+          </a>
+          <a
+            id="detRota"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-3 rounded-xl transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+            Abrir rota no Google Maps
+          </a>
+          <button
+            type="button"
+            data-fechar="modalDetalhes"
+            class="sm:w-auto px-5 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium text-sm transition-colors cursor-pointer"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Sugestão de Novo Local -->
+  <div
+    id="modalSugestao"
+    class="fixed inset-0 bg-slate-950/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloSugestao"
+  >
+    <div class="modal-panel bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-100 overflow-hidden relative">
+      <div class="bg-amber-500 text-slate-950 px-6 py-4 relative">
+        <button
+          type="button"
+          data-fechar="modalSugestao"
+          aria-label="Fechar formulário"
+          class="absolute top-3.5 right-4 w-8 h-8 rounded-full bg-slate-950/10 hover:bg-slate-950/20 flex items-center justify-center text-slate-950 text-xl leading-none cursor-pointer transition-colors"
+        >
+          &times;
+        </button>
+        <h2 id="tituloSugestao" class="text-lg sm:text-xl font-bold pr-8">Sugerir um novo local</h2>
+        <p class="text-xs sm:text-sm text-slate-900/80 mt-0.5">
+          Conhece um lugar bacana em Lins? Adicione ao mapa como teste.
+        </p>
+      </div>
+
+      <form id="formSugestao" class="p-6 space-y-4">
+        <div>
+          <label for="sugNome" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            Nome do local *
+          </label>
+          <input
+            type="text"
+            id="sugNome"
+            required
+            placeholder="Ex.: Cantina da Praça"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+        </div>
+
+        <div>
+          <label for="sugCategoria" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            Categoria *
+          </label>
+          <select
+            id="sugCategoria"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          >
+            <option value="pizza">Pizzarias e Rodízio</option>
+            <option value="carnes-chopp">Carnes e Chopp</option>
+            <option value="japonesa">Culinária Japonesa</option>
+            <option value="doceria">Doceria</option>
+            <option value="lazer">Lazer e Pontos Locais</option>
+            <option value="aniversario">Família e Aniversário</option>
+            <option value="economico">Econômicos</option>
+            <option value="infinity-travel">Infinity Travel</option>
+            <option value="games-lazer">Games e Arena</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sugEndereco" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            Endereço ou bairro *
+          </label>
+          <input
+            type="text"
+            id="sugEndereco"
+            required
+            placeholder="Ex.: Av. Nicolau Zarvos — Centro"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          />
+        </div>
+
+        <div>
+          <label for="sugMotivo" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+            Motivo da indicação
+          </label>
+          <textarea
+            id="sugMotivo"
+            rows="3"
+            placeholder="Ex.: Ambiente ótimo para ir com a família e preço justo..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+          ></textarea>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition-colors cursor-pointer"
+        >
+          Enviar sugestão e adicionar ao mapa
+        </button>
+
+        <div
+          id="msgSucesso"
+          class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl p-3.5 flex items-start gap-2.5"
+        >
+          <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <div>
+            <strong>Local adicionado com sucesso!</strong> Ele já aparece na lista e como pin temporário no mapa de Lins.
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // Base de dados completa com os 18 locais de Lins/SP
+    const locais = [
+      {
+        id: 1,
+        nome: "Choppão Cristal",
+        categoria: "Restaurante, Choperia e Pizzaria (À la carte)",
+        grupos: ["carnes-chopp", "pizza"],
+        tags: ["Clássico", "Chopp", "Família"],
+        descricao: "Clássico da cidade com serviço à la carte (não é rodízio) para almoço em família, chopp bem tirado, pratos variados e pizzas.",
+        cardapioResumo: "Pratos à la carte (picanha, parmegiana, frango ao bacon, cordon bleu), pizzas artesanais, porções, marmitex e chopp.",
+        endereco: "R. Luiz Gama, 1799 - Jardim Arapuã, Lins - SP, 16400-472",
+        horario: "Segunda a sexta: 10h30 às 14h (e à noite até 23h30) | Sábado: 10h30 às 23h30 | Domingo fechado",
+        preco: "R$ 70 por pessoa",
+        lat: -21.6788,
+        lng: -49.7082,
+        temporario: false
+      },
+      {
+        id: 2,
+        nome: "Il Fratello",
+        categoria: "Pizzaria",
+        grupos: ["pizza"],
+        tags: ["Tradicional", "Jantar", "Família"],
+        descricao: "Pizzaria tradicional para jantar e reunir família e amigos.",
+        cardapioResumo: "Pizzas salgadas clássicas e especiais (calabresa, portuguesa, marguerita de búfala, filé mignon), pizzas doces, calzones, antepastos e saladas.",
+        endereco: "R. Treze de Maio, 482 – Centro, Lins – SP",
+        horario: "Quarta a domingo: 19h às 23h",
+        preco: "R$ 120 por pessoa",
+        lat: -21.6752,
+        lng: -49.7495,
+        temporario: false
+      },
+      {
+        id: 3,
+        nome: "There (There Massas e Pizzas)",
+        categoria: "Rodízio de Pizza",
+        grupos: ["pizza", "aniversario"],
+        tags: ["Rodízio", "Família", "Amigos", "Aniversário"],
+        descricao: "Rodízio de pizza ideal para família, grupos de amigos e comemorações de aniversário.",
+        cardapioResumo: "Rodízio variado de pizzas salgadas e doces, além de massas e pratos da casa.",
+        endereco: "R. Luiz Gama, 1848 – Jardim Arapuã, Lins – SP, 16400-472 (próximo ao Choppão Cristal)",
+        horario: "Segunda a sábado no almoço (11h30 às 14h) e à noite a partir das 18h (até por volta das 23h)",
+        preco: "R$ 50 por pessoa",
+        lat: -21.6793,
+        lng: -49.7077,
+        temporario: false
+      },
+      {
+        id: 4,
+        nome: "Austin Steakhouse",
+        categoria: "Carnes / Steakhouse",
+        grupos: ["carnes-chopp"],
+        tags: ["Happy Hour", "Carnes", "Encontro"],
+        descricao: "Opção voltada a carnes, steakhouse e happy hour, localizada no Pátio San Marino.",
+        cardapioResumo: "Cortes na grelha (picanha, fraldinha, chorizo, ancho, mignon), porções, burgers artesanais, massas, chopp e drinks.",
+        endereco: "Av. José Ariano Rodrigues, 736 (Pátio San Marino) – Jardim Ariano, Lins – SP, 16400-400",
+        horario: "Terça a sexta no jantar (a partir das 18h) | Sábado a partir das 12h | Domingo das 12h às 14h30 | Segunda fechado",
+        preco: "R$ 60 a R$ 140 por pessoa",
+        lat: -21.6815,
+        lng: -49.7380,
+        temporario: false
+      },
+      {
+        id: 5,
+        nome: "Yabani Sushi Bar",
+        categoria: "Culinária Japonesa",
+        grupos: ["japonesa"],
+        tags: ["Sushi Bar", "Jantar", "Rodízio"],
+        descricao: "Referência de culinária japonesa com rodízio ilimitado e opções reduzidas, na mesma avenida do Austin Steakhouse.",
+        cardapioResumo: "Rodízio japonês e opções reduzidas/entradas com sushis, sashimis, hot rolls, combinados e pratos quentes.",
+        endereco: "Av. José Ariano Rodrigues, 444 – Jardim Ariano, Lins – SP, 16400-400",
+        horario: "Terça a domingo: 18h30 às 23h (fechado às segundas-feiras)",
+        preco: "Rodízio a partir de R$ 78,90 por pessoa (opções reduzidas a partir de R$ 39,00)",
+        lat: -21.6805,
+        lng: -49.7395,
+        temporario: false
+      },
+      {
+        id: 6,
+        nome: "Estádio Gilberto Siqueira Lopes (Gilbertão)",
+        categoria: "Atração Local / Esporte",
+        grupos: ["lazer"],
+        tags: ["Futebol", "Linense", "Evento"],
+        descricao: "Casa do Clube Atlético Linense e ponto clássico de esporte e lazer da cidade.",
+        endereco: "R. Leopoldina, 188 – Vila Alta, Lins – SP",
+        horario: "Apenas em dias de jogos e eventos (portões abrem cerca de 1h30 a 2h antes da partida)",
+        preco: "R$ 20 a R$ 30 (inteira em dias de jogo)",
+        lat: -21.6745,
+        lng: -49.7350,
+        temporario: false
+      },
+      {
+        id: 7,
+        nome: "Bombom & Caramello",
+        categoria: "Doceria e Cafeteria",
+        grupos: ["doceria", "lazer"],
+        tags: ["Doces", "Café", "Presentes"],
+        descricao: "Doceria para sobremesas, café da tarde e presentes no Jardim Arapuã.",
+        cardapioResumo: "Chocolates artesanais, bombons, doces finos, sobremesas e caixas/presentes.",
+        endereco: "R. Luiz Gama, 1771 – Jardim Arapuã, Lins – SP",
+        horario: "Seg a sex: 10h às 18h | Sáb: 8h às 14h (fecha aos domingos)",
+        preco: "R$ 20 a R$ 40 por pessoa",
+        lat: -21.6784,
+        lng: -49.7088,
+        temporario: false
+      },
+      {
+        id: 8,
+        nome: "Pátio San Marino",
+        categoria: "Centro Comercial e Lazer",
+        grupos: ["lazer"],
+        tags: ["Passeio", "Gastronomia", "Compras"],
+        descricao: "Complexo comercial e gastronômico ideal para passear, comer e reunir amigos.",
+        endereco: "Av. José Ariano Rodrigues, 736 – Jardim Ariano, Lins – SP",
+        horario: "Seg e dom: 7h às 22h | Ter a sáb: 7h às 00h (horário geral do complexo)",
+        preco: "Gratuito para passear (lojas e alimentação variam de R$ 15 a R$ 140)",
+        lat: -21.6818,
+        lng: -49.7376,
+        temporario: false
+      },
+      {
+        id: 9,
+        nome: "Blue Tree Thermas de Lins",
+        categoria: "Resort e Parque Aquático",
+        grupos: ["lazer", "aniversario"],
+        tags: ["Resort", "Parque Aquático", "Day Pass", "Família"],
+        descricao: "Resort de águas termais. O Day Pass inclui acesso ao parque aquático, almoço e bebidas não alcoólicas durante o almoço.",
+        endereco: "Rod. Marechal Rondon, km 443,3 – Lins – SP",
+        horario: "Day Pass: seg a sáb, 10h às 17h | Day Use c/ apto: seg a qui, 10h às 18h | Check-in: 15h | Check-out: 12h",
+        preco: "Sem preço fixo oficial atualizado (ref. antiga: R$ 210 a R$ 290/adulto)",
+        lat: -21.6719,
+        lng: -49.7828,
+        temporario: false
+      },
+      {
+        id: 10,
+        nome: "Lins Country Club",
+        categoria: "Clube e Lazer",
+        grupos: ["lazer"],
+        tags: ["Clube", "Piscinas", "Academia", "Família"],
+        descricao: "Clube recreativo tradicional de Lins com piscinas, academia e áreas de lazer para associados e convidados.",
+        endereco: "Av. Nicolau Zarvos – Lins – SP",
+        horario: "Clube: seg 7h–19h | qua–sáb 8h–19h | dom/fer 8h–18h • Piscinas: seg 14h–20h | sex 10h–20h | demais dias 7h–20h • Academia: seg–sex 7h–21h",
+        preco: "Consultar clube (sem tabela pública de avulso/day use/convite)",
+        lat: -21.6870,
+        lng: -49.7380,
+        temporario: false
+      },
+      {
+        id: 11,
+        nome: "Cine Uniplex",
+        categoria: "Cinema e Entretenimento",
+        grupos: ["lazer"],
+        tags: ["Cinema", "Filmes", "Centro", "Lazer"],
+        descricao: "Cinema no Centro de Lins para conferir lançamentos e sessões. Os horários das sessões variam conforme a programação semanal.",
+        endereco: "Rua Olavo Bilac, 62 – Centro, Lins – SP",
+        horario: "Consultar sessões e horários na página do cinema",
+        preco: "Consultar ingressos no site ou bilheteria",
+        siteUrl: "https://cineuniplex.homologation.gaiadigital.com.br/lins/programacao",
+        lat: -21.6762,
+        lng: -49.7478,
+        temporario: false
+      },
+      {
+        id: 12,
+        nome: "Santo Tempero",
+        categoria: "Comida Brasileira / Self-Service",
+        grupos: ["economico", "carnes-chopp"],
+        tags: ["Econômico", "Self-Service", "Almoço"],
+        descricao: "Opção acessível para economizar no dia a dia, com comida brasileira e self-service (relato de almoço livre por cerca de R$ 25).",
+        cardapioResumo: "Comida brasileira no self-service, marmitas (P, M, G), pratos como contra-filé, hambúrguer, calabresa, yakissoba e bebidas.",
+        endereco: "Rua Osvaldo Cruz, 219 – Centro, Lins – SP",
+        horario: "Seg a sáb: 11h às 14h30 (confirmar horários especiais)",
+        preco: "Cerca de R$ 25 (almoço livre, conforme relato)",
+        telefone: "(14) 3523-8199",
+        lat: -21.6758,
+        lng: -49.7452,
+        temporario: false
+      },
+      {
+        id: 13,
+        nome: "Fazendinha Tropical",
+        categoria: "Sorveteria e Sobremesas",
+        grupos: ["doceria", "lazer"],
+        tags: ["Sorvetes", "Sobremesas", "Passeio à Tarde"],
+        descricao: "Sorvetes e sobremesas em um passeio agradável para a tarde fora do centro.",
+        cardapioResumo: "Sorvetes na casquinha, cascão, potes individuais, potes de 0,5L, 1L, 2L e caixas maiores (como 5L), com escolha de sabores.",
+        endereco: "Rodovia Mário Covas Júnior, km 2,5 – Lins – SP",
+        horario: "Seg: 13h30 às 20h | Ter a Sáb: 13h às 22h | Dom: 12h20 às 22h",
+        preco: "Consultar valores no local",
+        lat: -21.6910,
+        lng: -49.7250,
+        temporario: false
+      },
+      {
+        id: 14,
+        nome: "Horto Florestal de Lins",
+        categoria: "Lazer e Área Verde",
+        grupos: ["lazer", "economico"],
+        tags: ["Natureza", "Trilhas", "Ar Livre", "Lazer"],
+        descricao: "Espaço de preservação e lazer ao ar livre com trilhas ecológicas e áreas verdes para caminhar e relaxar.",
+        endereco: "Av. Arquiteto Luiz Saia, 1930 – Vila Irmãos Andrade, Lins – SP",
+        horario: "Diariamente: 06h às 22h (setor administrativo/serviços: seg a sex, 8h às 17h)",
+        preco: "Entrada gratuita / acessível",
+        telefone: "(14) 3532-4318",
+        lat: -21.6655,
+        lng: -49.7245,
+        temporario: false
+      },
+      {
+        id: 15,
+        nome: "Museu Histórico de Lins",
+        categoria: "Cultura, História e Lazer",
+        grupos: ["lazer", "economico"],
+        tags: ["História", "Cultura", "Passeio"],
+        descricao: "Espaço cultural dedicado à memória e à história de Lins, ótimo para um passeio educativo e tranquilo.",
+        endereco: "Rua Dr. Aureliano Resende de Andrade, 100 – Vila Guararapes / Centro, Lins – SP",
+        horario: "Seg a sex: 9h às 17h | Sáb: 9h às 13h",
+        preco: "Entrada gratuita ou valor simbólico (confirmar no local)",
+        telefone: "(14) 3529-2302",
+        lat: -21.6740,
+        lng: -49.7420,
+        temporario: false
+      },
+      {
+        id: 16,
+        nome: "CSU Lins (Centro Social Urbano)",
+        categoria: "Lazer, Esporte e Convivência",
+        grupos: ["economico", "lazer"],
+        tags: ["Gratuito", "Econômico", "Esporte", "Lazer"],
+        descricao: "Espaço comunitário de esporte, lazer e convivência em Lins, com acesso gratuito.",
+        endereco: "R. Dr. Áureliano Resende de Andrade – Vila Guararapes, Lins – SP, 16403-013",
+        horario: "Seg a sex: 8h às 21h | Sáb e dom: 8h às 18h",
+        preco: "Gratuito",
+        telefone: "(14) 3522-1889",
+        lat: -21.6736,
+        lng: -49.7426,
+        temporario: false
+      },
+      {
+        id: 17,
+        nome: "Infinity Travel",
+        categoria: "Guia Completo da Cidade & Agência de Turismo",
+        grupos: ["infinity-travel", "lazer"],
+        tags: ["Guia Completo de Lins", "Infinity Travel", "Roteiros", "Turismo"],
+        descricao: "Guia completo da cidade de Lins e agência de viagens, reunindo roteiros personalizados, gastronomia, lazer, pontos turísticos, transporte e dicas práticas para moradores e visitantes explorarem Lins do início ao fim.",
+        endereco: "Rua Pedro de Toledo, 966 – Lins/SP",
+        horario: "07h às 17h",
+        preco: "Consultar roteiros e pacotes",
+        lat: -21.6775,
+        lng: -49.7440,
+        temporario: false
+      },
+      {
+        id: 18,
+        nome: "Legião Games Arena",
+        categoria: "Arena Gamer, Consoles, VR e Eventos",
+        grupos: ["games-lazer", "lazer", "aniversario"],
+        tags: ["PC Gamer", "Consoles", "Simulador F1", "VR", "Card Games"],
+        descricao: "Arena gamer com PCs (Intel i9 + RTX 4060 e AMD Ryzen 7 + RTX 5060 Ti, monitores 200Hz / 1ms), PS5, Xbox Series S, Nintendo Switch, simuladores de F1, VR (PS VR e Oculus VR), campeonatos semanais, torneios de Pokémon e One Piece e pacotes para festas de aniversário. Agendamento recomendado para corujão, pacotes VIP e finais de semana.",
+        endereco: "Lins – SP (conferir endereço exato e agenda no Instagram oficial)",
+        horario: "Arena (horário estendido, diferente da loja comercial): Seg a qui: 13h às 22h | Sex: 13h às 02h (com opção de corujão) | Sáb e dom: horários especiais (confirme pelo WhatsApp)",
+        preco: "Hora avulsa a partir de R$ 8,00/h | Access (2h): R$ 30,00 | Premium (4h): R$ 50,00 | VIP Ilimitado (até 22h): R$ 80,00 | Corujão (sex): R$ 80,00 (20h–02h) ou R$ 60,00 (22h–02h) | Combo Fim de Semana (sáb/dom, 09h–02h): R$ 120,00",
+        telefone: "(14) 99676-0866 (WhatsApp para agendamento)",
+        lat: -21.6770,
+        lng: -49.7460,
+        temporario: false
+      }
+    ];
+
+    // Elementos do Google Maps incorporado
+    const mapFrame = document.getElementById("googleMapFrame");
+    const btnSatelite = document.getElementById("btnTipoSatelite");
+    const btnMapa = document.getElementById("btnTipoMapa");
+
+    // Estado da aplicação
+    let filtroAtual = "todos";
+    let tipoMapa = "k"; // 'k' = satélite com imagens reais, 'm' = mapa padrão
+    let localSelecionado = null;
+
+    const listaEl = document.getElementById("lista");
+    const contadorEl = document.getElementById("contadorLocais");
+    const botoesFiltro = document.querySelectorAll("#filtros .filtro-btn");
+
+    // Atualiza o Google Maps incorporado com base no local e no tipo (satélite ou mapa)
+    function atualizarMapa(local) {
+      localSelecionado = local;
+      const busca = local
+        ? encodeURIComponent(`${local.nome}, ${local.endereco}`)
+        : encodeURIComponent("Lins SP");
+      const zoom = local ? 17 : 14;
+      mapFrame.src = `https://maps.google.com/maps?q=${busca}&t=${tipoMapa}&z=${zoom}&ie=UTF8&iwloc=&output=embed`;
+    }
+
+    btnSatelite.addEventListener("click", () => {
+      tipoMapa = "k";
+      btnSatelite.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-slate-900 text-white";
+      btnMapa.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-700 hover:bg-slate-100";
+      atualizarMapa(localSelecionado);
+    });
+
+    btnMapa.addEventListener("click", () => {
+      tipoMapa = "m";
+      btnMapa.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-slate-900 text-white";
+      btnSatelite.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-700 hover:bg-slate-100";
+      atualizarMapa(localSelecionado);
+    });
+
+    // Abre o modal de detalhes preenchido com os dados do local
+    function abrirDetalhes(local) {
+      document.getElementById("detNome").textContent = local.nome;
+      document.getElementById("detCategoria").textContent = local.categoria;
+      document.getElementById("detDescricao").textContent = local.descricao;
+      document.getElementById("detEndereco").textContent = local.endereco;
+      document.getElementById("detHorario").textContent = local.horario;
+      document.getElementById("detPreco").textContent = local.preco;
+
+      const cardapioWrap = document.getElementById("detCardapioWrap");
+      const cardapioEl = document.getElementById("detCardapio");
+      if (local.cardapioResumo) {
+        cardapioEl.textContent = local.cardapioResumo;
+        cardapioWrap.classList.remove("hidden");
+        cardapioWrap.classList.add("flex");
+      } else {
+        cardapioEl.textContent = "";
+        cardapioWrap.classList.add("hidden");
+        cardapioWrap.classList.remove("flex");
+      }
+
+      const telWrap = document.getElementById("detTelefoneWrap");
+      const telEl = document.getElementById("detTelefone");
+      if (local.telefone) {
+        telEl.textContent = local.telefone;
+        telWrap.classList.remove("hidden");
+        telWrap.classList.add("flex");
+      } else {
+        telEl.textContent = "";
+        telWrap.classList.add("hidden");
+        telWrap.classList.remove("flex");
+      }
+
+      const badgeTemp = document.getElementById("detBadgeTemp");
+      badgeTemp.classList.toggle("hidden", !local.temporario);
+
+      document.getElementById("detTags").innerHTML = local.tags
+        .map(
+          (tag) =>
+            `<span class="inline-block text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg">${tag}</span>`
+        )
+        .join("");
+
+      const queryMaps = encodeURIComponent(`${local.nome} Lins SP`);
+      document.getElementById("detRota").href =
+        `https://www.google.com/maps/search/?api=1&query=${queryMaps}`;
+
+      const btnSite = document.getElementById("detSiteOficial");
+      if (local.siteUrl) {
+        btnSite.href = local.siteUrl;
+        btnSite.classList.remove("hidden");
+      } else {
+        btnSite.href = "#";
+        btnSite.classList.add("hidden");
+      }
+
+      const modal = document.getElementById("modalDetalhes");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    // Fecha um modal pelo ID
+    function fecharModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Renderiza cards na lista lateral e atualiza o Google Maps
+    function renderizar(filtro = "todos") {
+      filtroAtual = filtro;
+      listaEl.innerHTML = "";
+
+      const filtrados =
+        filtro === "todos"
+          ? locais
+          : locais.filter((l) => l.grupos.includes(filtro));
+
+      contadorEl.textContent =
+        filtrados.length === 1 ? "1 local" : `${filtrados.length} locais`;
+
+      if (filtrados.length === 0) {
+        listaEl.innerHTML = `
+          <div class="text-center py-10 px-4 text-slate-500 text-sm">
+            Nenhum local encontrado nesta categoria ainda. Que tal sugerir um?
+          </div>
+        `;
+        return;
+      }
+
+      filtrados.forEach((local) => {
+        const card = document.createElement("article");
+        card.className =
+          "group bg-white border border-slate-200 hover:border-slate-900 rounded-xl p-4 shadow-sm hover:shadow-md transition-all cursor-pointer";
+
+        const badgeHtml = local.temporario
+          ? `<span class="text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0">Novo</span>`
+          : "";
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-slate-950 leading-snug">${local.nome}</h3>
+            ${badgeHtml}
+          </div>
+          <p class="text-xs font-medium text-slate-500 mt-0.5">${local.categoria}</p>
+          <div class="mt-2.5 space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
+              <span>${local.preco}</span>
+            </div>
+            ${
+              local.cardapioResumo
+                ? `<p class="text-xs text-slate-700 bg-amber-50/70 border border-amber-200/70 rounded-lg px-2.5 py-1.5 leading-snug"><strong class="text-slate-900">Cardápio:</strong> ${local.cardapioResumo}</p>`
+                : ""
+            }
+            <p class="text-xs text-slate-600 line-clamp-2 flex items-start gap-1.5 pt-0.5">
+              <svg class="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+              </svg>
+              <span>${local.horario}</span>
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            ${local.tags
+              .map(
+                (t) =>
+                  `<span class="text-[11px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${t}</span>`
+              )
+              .join("")}
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-[11px] text-slate-400">Ver no Google Maps</span>
+            <button
+              type="button"
+              class="btn-detalhes text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-900 hover:text-white px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              Ver detalhes
+            </button>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          atualizarMapa(local);
+          if (e.target.closest(".btn-detalhes")) {
+            abrirDetalhes(local);
+          }
+        });
+
+        listaEl.appendChild(card);
+      });
+
+      atualizarMapa(filtro === "todos" ? null : filtrados[0]);
+    }
+
+    // Eventos dos botões de filtro
+    botoesFiltro.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        botoesFiltro.forEach((b) => {
+          b.className =
+            "filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50";
+        });
+        btn.className =
+          "filtro-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer bg-slate-900 text-white border-slate-900 shadow-sm";
+        renderizar(btn.dataset.filtro);
+      });
+    });
+
+    // Abrir modal de sugestão
+    document.getElementById("btnAbrirSugestao").addEventListener("click", () => {
+      document.getElementById("msgSucesso").classList.add("hidden");
+      const modal = document.getElementById("modalSugestao");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+
+    // Fechar modais via botão
+    document.querySelectorAll("[data-fechar]").forEach((btn) => {
+      btn.addEventListener("click", () => fecharModal(btn.dataset.fechar));
+    });
+
+    // Fechar modais clicando fora do painel
+    ["modalDetalhes", "modalSugestao"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener("click", (e) => {
+        if (e.target === el) fecharModal(id);
+      });
+    });
+
+    // Fechar modais com a tecla Esc
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        fecharModal("modalDetalhes");
+        fecharModal("modalSugestao");
+      }
+    });
+
+    // Envio do formulário de sugestão
+    document.getElementById("formSugestao").addEventListener("submit", (e) => {
+      e.preventDefault();
+      try {
+        const nome = document.getElementById("sugNome").value.trim();
+        const catSelect = document.getElementById("sugCategoria");
+        const catValue = catSelect.value;
+        const catTexto = catSelect.options[catSelect.selectedIndex].text;
+        const endereco = document.getElementById("sugEndereco").value.trim();
+        const motivo = document.getElementById("sugMotivo").value.trim();
+
+        if (!nome || !endereco) return;
+
+        const novoLocal = {
+          id: Date.now(),
+          nome,
+          categoria: catTexto,
+          grupos: [catValue],
+          tags: ["Sugestão da comunidade"],
+          descricao: motivo || "Sugestão enviada pelo formulário do guia.",
+          endereco: `${endereco} — Lins/SP`,
+          horario: "Confirmar horário atualizado",
+          preco: "A confirmar",
+          lat: -21.678 + (Math.random() - 0.5) * 0.009,
+          lng: -49.709 + (Math.random() - 0.5) * 0.009,
+          temporario: true
+        };
+
+        locais.unshift(novoLocal);
+        renderizar(filtroAtual);
+        atualizarMapa(novoLocal);
+
+        e.target.reset();
+        document.getElementById("msgSucesso").classList.remove("hidden");
+      } catch (err) {
+        console.error("Erro ao adicionar sugestão:", err);
+      }
+    });
+
+    // Renderização inicial
+    renderizar();
+  </script>
+</body>
+</html>
