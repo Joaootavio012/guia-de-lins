@@ -1469,6 +1469,18 @@
       }
     }
 
+    function atualizarTipoMapaUI() {
+      if (btnSatelite && btnMapa) {
+        const isSat = tipoMapa === "k";
+        btnSatelite.className = isSat
+          ? "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer bg-yellow-400 text-blue-950"
+          : "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-blue-100 hover:bg-blue-800 hover:text-yellow-300";
+        btnMapa.className = !isSat
+          ? "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer bg-yellow-400 text-blue-950"
+          : "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-blue-100 hover:bg-blue-800 hover:text-yellow-300";
+      }
+    }
+
     function atualizarMapa(local, termoBuscaLivre = "", forcar = false) {
       localSelecionado = local || null;
       if (!mapFrame) return;
@@ -1532,6 +1544,218 @@
       return normalizarTexto(campos.join(" ")).includes(q);
     }
 
+    function abrirDetalhes(local) {
+      if (!local) return;
+      const modal = document.getElementById("modalDetalhes");
+      if (!modal) return;
+
+      document.getElementById("detBadgeTemp")?.classList.toggle("hidden", !local.temporario);
+      document.getElementById("detNome").textContent = local.nome;
+      document.getElementById("detCategoria").textContent = local.categoria;
+
+      const imgEl = document.getElementById("detImagemPreview");
+      if (imgEl) {
+        imgEl.src = local.imagemUrl || `https://placehold.co/800x360/1e3a8a/facc15?text=${encodeURIComponent(local.nome)}`;
+        imgEl.alt = `Imagem de ${local.nome} em Lins, SP`;
+      }
+
+      const linkImg = document.getElementById("detLinkImagens");
+      if (linkImg) {
+        linkImg.href = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${local.nome} Lins SP`)}`;
+      }
+
+      const tagsEl = document.getElementById("detTags");
+      if (tagsEl) {
+        tagsEl.innerHTML = (local.tags || [])
+          .map(
+            (t) =>
+              `<span class="text-[11px] font-bold bg-yellow-400 text-blue-950 px-2.5 py-0.5 rounded-full">${t}</span>`
+          )
+          .join("");
+      }
+
+      document.getElementById("detDescricao").textContent = local.descricao || "";
+      document.getElementById("detEndereco").textContent = local.endereco || "";
+      document.getElementById("detHorario").textContent = local.horario || "";
+      document.getElementById("detMelhoresHorarios").textContent = local.melhoresHorarios || "Consultar horários de movimento";
+      document.getElementById("detPreco").textContent = local.preco || "Consultar no local";
+
+      const cardapioWrap = document.getElementById("detCardapioWrap");
+      const cardapioEl = document.getElementById("detCardapio");
+      if (local.cardapioResumo) {
+        cardapioWrap?.classList.remove("hidden");
+        if (cardapioEl) cardapioEl.textContent = local.cardapioResumo;
+      } else {
+        cardapioWrap?.classList.add("hidden");
+      }
+
+      const telWrap = document.getElementById("detTelefoneWrap");
+      const telEl = document.getElementById("detTelefone");
+      if (local.telefone) {
+        telWrap?.classList.remove("hidden");
+        if (telEl) telEl.textContent = local.telefone;
+      } else {
+        telWrap?.classList.add("hidden");
+      }
+
+      const siteEl = document.getElementById("detSiteOficial");
+      if (siteEl) {
+        if (local.siteUrl) {
+          siteEl.href = local.siteUrl;
+          siteEl.classList.remove("hidden");
+        } else {
+          siteEl.classList.add("hidden");
+        }
+      }
+
+      const rotaEl = document.getElementById("detRota");
+      if (rotaEl) {
+        rotaEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${local.nome}, ${local.endereco}`)}`;
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function fecharModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderizar(filtro = filtroAtual, busca = termoPesquisa) {
+      filtroAtual = filtro;
+      termoPesquisa = busca;
+
+      if (btnLimparPesquisa) {
+        btnLimparPesquisa.classList.toggle("hidden", !termoPesquisa.trim());
+      }
+
+      const filtrados = locais.filter((local) => {
+        const bateGrupo = filtroAtual === "todos" || (local.grupos || []).includes(filtroAtual);
+        const bateBusca = localCorrespondePesquisa(local, termoPesquisa);
+        return bateGrupo && bateBusca;
+      });
+
+      if (contadorEl) {
+        contadorEl.textContent = filtrados.length === 1 ? "1 local" : `${filtrados.length} locais`;
+      }
+
+      atualizarBannerBuscaExterna(termoPesquisa, filtrados.length > 0);
+
+      if (!listaEl) return;
+      listaEl.innerHTML = "";
+
+      if (filtrados.length === 0) {
+        listaEl.innerHTML = `
+          <div class="bg-blue-900/80 border border-blue-700 rounded-2xl p-5 text-center space-y-2.5 text-white">
+            <p class="text-sm font-bold text-yellow-300">Nenhum local encontrado no guia</p>
+            <p class="text-xs text-blue-200">
+              Tente outro filtro, limpe a busca ou abra os resultados direto no Google Maps para Lins/SP.
+            </p>
+            <button
+              type="button"
+              id="btnResetarFiltrosLista"
+              class="inline-flex items-center justify-center bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold text-xs px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+            >
+              Mostrar todos os locais
+            </button>
+          </div>
+        `;
+        document.getElementById("btnResetarFiltrosLista")?.addEventListener("click", () => {
+          if (inputPesquisaLins) inputPesquisaLins.value = "";
+          filtroAtual = "todos";
+          botoesFiltro.forEach((b, idx) => {
+            b.className =
+              idx === 0
+                ? "filtro-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer bg-yellow-400 text-blue-950 border-yellow-300 shadow-xs"
+                : "filtro-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-blue-950/75 text-blue-100 border-blue-700 hover:border-yellow-400 hover:text-yellow-300";
+          });
+          renderizar("todos", "");
+        });
+        atualizarMapa(null, termoPesquisa);
+        return;
+      }
+
+      filtrados.forEach((local) => {
+        const card = document.createElement("article");
+        card.className =
+          "bg-blue-900/90 hover:bg-blue-900 border border-blue-700 hover:border-yellow-400 rounded-2xl p-4 shadow-sm transition-all cursor-pointer space-y-2.5 text-white";
+
+        const urlImagens = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${local.nome} Lins SP`)}`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                ${
+                  local.temporario
+                    ? `<span class="text-[10px] font-extrabold uppercase tracking-wider bg-yellow-400 text-blue-950 px-2 py-0.5 rounded-full">Novo</span>`
+                    : ""
+                }
+                <span class="text-[11px] font-semibold text-yellow-300">${local.categoria}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-white leading-snug">${local.nome}</h3>
+            </div>
+            <span class="text-[11px] font-bold bg-blue-950 text-yellow-200 border border-blue-700 px-2.5 py-1 rounded-lg shrink-0">
+              ${local.preco}
+            </span>
+          </div>
+
+          <p class="text-xs text-blue-100 leading-relaxed">${local.descricao}</p>
+
+          <div class="text-[11px] text-blue-200 space-y-1 bg-blue-950/75 border border-blue-800 rounded-xl p-2.5">
+            <p><strong class="text-yellow-300">Endereço:</strong> ${local.endereco}</p>
+            <p><strong class="text-yellow-300">Horário:</strong> ${local.horario}</p>
+          </div>
+
+          <div class="pt-1 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="btn-ver-mapa flex-1 bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold text-xs px-3 py-2 rounded-xl transition-colors cursor-pointer"
+            >
+              Ver no mapa
+            </button>
+            <button
+              type="button"
+              class="btn-detalhes bg-blue-950 hover:bg-blue-800 border border-blue-600 text-yellow-300 font-bold text-xs px-3 py-2 rounded-xl transition-colors cursor-pointer"
+            >
+              Detalhes
+            </button>
+            <a
+              href="${urlImagens}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="bg-blue-950 hover:bg-blue-800 border border-blue-600 text-blue-100 hover:text-yellow-300 font-semibold text-xs px-2.5 py-2 rounded-xl transition-colors"
+            >
+              Fotos
+            </a>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("a")) return;
+          if (e.target.closest(".btn-detalhes")) {
+            abrirDetalhes(local);
+            return;
+          }
+          atualizarMapa(local, termoPesquisa, true);
+          if (ehTelaCelular() && vistaMobileAtual === "lista") {
+            aplicarVistaMobile("mapa");
+          }
+        });
+
+        listaEl.appendChild(card);
+      });
+
+      if (termoPesquisa.trim()) {
+        atualizarMapa(null, termoPesquisa);
+      } else {
+        atualizarMapa(filtroAtual === "todos" ? null : filtrados[0], "");
+      }
+    }
+
     function alternarAba(novaAba) {
       abaAtual = novaAba;
 
@@ -1580,7 +1804,7 @@
       if (!gridLojasCompras) return;
       gridLojasCompras.innerHTML = "";
 
-      const lojas = locais.filter((l) => l.grupos.includes("compras"));
+      const lojas = locais.filter((l) => (l.grupos || []).includes("compras"));
 
       lojas.forEach((loja) => {
         const card = document.createElement("article");
@@ -1645,17 +1869,14 @@
           }
         });
 
-        listaEl.appendChild(card);
-      });
+        card.querySelector(`[data-detalhes-loja="${loja.id}"]`)?.addEventListener("click", () => {
+          abrirDetalhes(loja);
+        });
 
-      if (termoPesquisa.trim()) {
-        atualizarMapa(null, termoPesquisa);
-      } else {
-        atualizarMapa(filtro === "todos" ? null : filtrados[0], "");
-      }
+        gridLojasCompras.appendChild(card);
+      });
     }
 
-    // Renderização dos roteiros recomendados e do roteiro personalizado
     function renderizarRoteirosProntos() {
       if (!gridRoteirosProntos) return;
       gridRoteirosProntos.innerHTML = "";
@@ -1706,14 +1927,15 @@
               class="flex-1 bg-blue-950 hover:bg-blue-800 border border-blue-600 text-yellow-300 font-bold text-xs px-3 py-2 rounded-xl transition-colors cursor-pointer"
             >
               Ver início no mapa
-        card.addEventListener("click", (e) => {
-          if (e.target.closest("a")) return;
-          atualizarMapa(local, termoPesquisa);
-          if (e.target.closest(".btn-detalhes")) {
-            abrirDetalhes(local);
-          } else if (ehTelaCelular() && vistaMobileAtual === "lista") {
-            aplicarVistaMobile("mapa");
-          }
+            </button>
+          </div>
+        `;
+
+        card.querySelector(`[data-usar-roteiro="${roteiro.id}"]`)?.addEventListener("click", () => {
+          roteiroPersonalizadoIds = [...roteiro.paradaIds];
+          if (nomeRoteiroCustom) nomeRoteiroCustom.value = roteiro.titulo;
+          renderizarPersonalizador();
+          listaParadasRoteiro?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
 
         card.querySelector(`[data-mapa-roteiro="${roteiro.id}"]`)?.addEventListener("click", () => {
@@ -1917,7 +2139,7 @@
     abaHistoria?.addEventListener("click", () => alternarAba("historia"));
 
     btnVoltarGuiaCompras?.addEventListener("click", () => {
-      const primeiraLoja = locais.find((l) => l.grupos.includes("compras")) || null;
+      const primeiraLoja = locais.find((l) => (l.grupos || []).includes("compras")) || null;
       alternarAba("guia");
       atualizarMapa(primeiraLoja, "", true);
       if (ehTelaCelular()) {
@@ -1934,10 +2156,46 @@
       }
     });
 
+    btnVoltarParaGuiaLazer?.addEventListener("click", () => {
+      alternarAba("guia");
+      filtroAtual = "lazer";
+      botoesFiltro.forEach((b) => {
+        const ativa = b.dataset.filtro === "lazer";
+        b.className = ativa
+          ? "filtro-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition-all cursor-pointer bg-yellow-400 text-blue-950 border-yellow-300 shadow-xs"
+          : "filtro-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer bg-blue-950/75 text-blue-100 border-blue-700 hover:border-yellow-400 hover:text-yellow-300";
+      });
+      renderizar("lazer", termoPesquisa);
+    });
+
+    // Busca e filtros
+    formPesquisaLins?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      renderizar(filtroAtual, inputPesquisaLins?.value || "");
+    });
+
+    inputPesquisaLins?.addEventListener("input", () => {
+      renderizar(filtroAtual, inputPesquisaLins.value || "");
+    });
+
     btnLimparPesquisa?.addEventListener("click", () => {
-      inputPesquisaLins.value = "";
+      if (inputPesquisaLins) {
+        inputPesquisaLins.value = "";
+        inputPesquisaLins.focus();
+      }
       renderizar(filtroAtual, "");
-      inputPesquisaLins.focus();
+    });
+
+    btnSatelite?.addEventListener("click", () => {
+      tipoMapa = "k";
+      atualizarTipoMapaUI();
+      atualizarMapa(localSelecionado, termoPesquisa, true);
+    });
+
+    btnMapa?.addEventListener("click", () => {
+      tipoMapa = "m";
+      atualizarTipoMapaUI();
+      atualizarMapa(localSelecionado, termoPesquisa, true);
     });
 
     botoesVistaMobile.forEach((btn) => {
@@ -1958,6 +2216,25 @@
       });
     });
 
+    // Personalizador eventos
+    nomeRoteiroCustom?.addEventListener("input", renderizarPersonalizador);
+    turnoRoteiroCustom?.addEventListener("change", renderizarPersonalizador);
+    filtroSelecaoRoteiro?.addEventListener("input", renderizarPersonalizador);
+    btnLimparRoteiro?.addEventListener("click", () => {
+      roteiroPersonalizadoIds = [];
+      renderizarPersonalizador();
+    });
+
+    btnAbrirRoteiroNoMapa?.addEventListener("click", () => {
+      const primeira = locais.find((l) => l.id === roteiroPersonalizadoIds[0]);
+      if (!primeira) return;
+      alternarAba("guia");
+      atualizarMapa(primeira, "", true);
+      if (ehTelaCelular()) {
+        aplicarVistaMobile("mapa");
+      }
+    });
+
     // Eventos dos modais e sugestão
     document.getElementById("btnAbrirSugestao")?.addEventListener("click", () => {
       document.getElementById("msgSucesso")?.classList.add("hidden");
@@ -1974,14 +2251,7 @@
       const el = document.getElementById(id);
       el?.addEventListener("click", (e) => {
         if (e.target === el) fecharModal(id);
-    btnAbrirRoteiroNoMapa?.addEventListener("click", () => {
-      const primeira = locais.find((l) => l.id === roteiroPersonalizadoIds[0]);
-      if (!primeira) return;
-      alternarAba("guia");
-      atualizarMapa(primeira, "", true);
-      if (ehTelaCelular()) {
-        aplicarVistaMobile("mapa");
-      }
+      });
     });
 
     document.getElementById("formSugestao")?.addEventListener("submit", (e) => {
@@ -2013,10 +2283,13 @@
 
         locais.unshift(novoLocal);
         renderizar(filtroAtual, termoPesquisa);
-    botoesVistaMobile.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        aplicarVistaMobile(btn.dataset.vistaMobile || "ambos");
-      });
+        renderizarCompras();
+        renderizarRoteiros();
+        document.getElementById("msgSucesso")?.classList.remove("hidden");
+        e.target.reset();
+      } catch (_err) {
+        // Ignora erro de envio
+      }
     });
 
     window.addEventListener("resize", () => {
@@ -2024,6 +2297,7 @@
     });
 
     // Inicialização completa
+    atualizarTipoMapaUI();
     carregarClimaLins();
     aplicarVistaMobile("ambos");
     renderizar();
